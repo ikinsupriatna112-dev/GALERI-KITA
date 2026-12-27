@@ -235,26 +235,39 @@ function openViewer(url){
 function closeViewer(){
   document.getElementById("viewer").classList.add("hidden");
 }
+
 async function init(){
-  document.getElementById("year").textContent=new Date().getFullYear();
+  document.getElementById("year").textContent =
+    new Date().getFullYear();
+
   if(
-  !SUPABASE_URL ||
-  SUPABASE_URL.includes("https://qldfxxdzqxwigpbqiyya.supabase.co") ||
-  !SUPABASE_KEY ||
-  SUPABASE_KEY.includes("sb_publishable_qjLOUiXnH1ULFsJZPNY0rw_bFOTfFZo")
-){
-  message("URL dan Key Supabase belum diisi.");
+    SUPABASE_URL.includes("TEMPEL_API_URL_DI_SINI") ||
+    SUPABASE_KEY.includes("TEMPEL_PUBLISHABLE_KEY_DI_SINI")
+  ){
+    message("URL dan Key Supabase belum diisi.");
     return;
-}
   }
-  const {data} = await db.auth.getSession();
-  currentUser=data.session?.user || null;
-  if(currentUser && !isAdmin()){
-    await db.auth.signOut();currentUser=null;
+
+  try {
+    const {data,error} = await db.auth.getSession();
+
+    if(error) throw error;
+
+    currentUser = data.session?.user || null;
+
+    if(currentUser && !isAdmin()){
+      await db.auth.signOut();
+      currentUser = null;
+    }
+
+    updateAdminView();
+    await loadPhotos();
+
+  } catch(error) {
+    message("Koneksi Supabase gagal: " + error.message);
   }
-  updateAdminView();
-  await loadPhotos();
 }
+  
 db.auth.onAuthStateChange((_event,session)=>{
   currentUser=session?.user || null;
   if(currentUser && !isAdmin()){
