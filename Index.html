@@ -1,0 +1,264 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GALERI KITA</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6fa;color:#202437;font-family:Arial,sans-serif}
+header{background:#18233d;color:white;padding:25px 18px;text-align:center}
+header h1{margin:0;font-size:28px;letter-spacing:2px}
+header p{color:#cbd5e1;margin:9px 0 0}
+nav{display:flex;justify-content:center;gap:10px;padding:15px;flex-wrap:wrap}
+button,.btn{border:0;border-radius:9px;padding:11px 16px;background:#315bea;color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#e5e9f3;color:#26334f}
+button.danger{background:#dc3545}
+main{max-width:1100px;margin:auto;padding:15px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 20px}
+input,textarea{width:100%;padding:12px;border:1px solid #d4d9e4;border-radius:9px;font-size:15px}
+.tools input{flex:1;min-width:180px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.photo{background:white;border-radius:13px;overflow:hidden;box-shadow:0 3px 14px #15234412}
+.photo img{width:100%;height:190px;object-fit:cover;display:block;cursor:pointer}
+.info{padding:12px}
+.info h3{margin:0 0 7px;font-size:17px}
+.info p{color:#667085;font-size:13px;margin:0 0 12px;white-space:pre-wrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions a{display:inline-block;text-decoration:none}
+.actions button{padding:9px 11px;font-size:12px}
+.panel{background:white;padding:18px;border-radius:13px;margin:15px 0;box-shadow:0 3px 14px #15234412}
+.panel h2{margin-top:0}
+.hidden{display:none!important}
+#status{padding:12px;border-radius:8px;background:#e9efff;margin:12px 0;color:#233b7a}
+#viewer{position:fixed;inset:0;background:#000e;z-index:5;display:flex;align-items:center;justify-content:center;padding:15px}
+#viewer img{max-width:95%;max-height:82vh;object-fit:contain}
+#viewer button{position:absolute;top:18px;right:18px}
+footer{text-align:center;color:#7b8497;padding:30px 12px;font-size:13px}
+label{display:block;margin:12px 0 6px;font-weight:bold}
+@media(max-width:480px){header h1{font-size:23px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.photo img{height:145px}.info{padding:9px}.info h3{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>GALERI KITA</h1>
+  <p>Tempat menyimpan dan berbagi kenangan</p>
+</header>
+
+<nav>
+  <button onclick="showGallery()">Galeri</button>
+  <button class="secondary" id="loginNav" onclick="showLogin()">Login Admin</button>
+  <button class="secondary hidden" id="logoutNav" onclick="logout()">Keluar Admin</button>
+</nav>
+
+<main>
+  <div id="status">Menghubungkan ke galeri...</div>
+
+  <section id="gallerySection">
+    <div class="tools">
+      <input id="search" placeholder="Cari foto..." oninput="renderPhotos()">
+    </div>
+    <div id="gallery" class="grid"></div>
+  </section>
+
+  <section id="loginSection" class="panel hidden">
+    <h2>Login Admin</h2>
+    <label>Email Admin</label>
+    <input id="email" type="email" autocomplete="username" placeholder="Email Admin">
+    <label>Password</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+    <br><br>
+    <button onclick="login()">Masuk</button>
+  </section>
+
+  <section id="adminSection" class="panel hidden">
+    <h2>Panel Admin</h2>
+    <p>Unggah foto baru ke GALERI KITA.</p>
+    <label>Judul foto</label>
+    <input id="photoTitle" placeholder="Contoh: Liburan keluarga">
+    <label>Deskripsi</label>
+    <textarea id="photoDescription" rows="3" placeholder="Keterangan foto (opsional)"></textarea>
+    <label>Pilih foto</label>
+    <input id="photoFile" type="file" accept="image/*">
+    <br><br>
+    <button onclick="uploadPhoto()">Upload Foto</button>
+  </section>
+</main>
+
+<div id="viewer" class="hidden" onclick="closeViewer()">
+  <button onclick="closeViewer()">Tutup ✕</button>
+  <img id="viewerImage" alt="Foto galeri">
+</div>
+
+<footer>© <span id="year"></span> GALERI KITA</footer>
+
+<script>
+const SUPABASE_URL = "TEMPEL_API_URL_DI_SINI";
+const SUPABASE_KEY = "TEMPEL_PUBLISHABLE_KEY_DI_SINI";
+const ADMIN_UID = "3c7c638f-deaa-4711-b767-1de5f509a7b3";
+const BUCKET = "galeri-foto";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let photos = [];
+let currentUser = null;
+
+function message(text){
+  document.getElementById("status").textContent = text;
+}
+function showGallery(){
+  document.getElementById("gallerySection").classList.remove("hidden");
+  document.getElementById("loginSection").classList.add("hidden");
+  document.getElementById("adminSection").classList.toggle("hidden",!isAdmin());
+}
+function showLogin(){
+  document.getElementById("gallerySection").classList.add("hidden");
+  document.getElementById("loginSection").classList.remove("hidden");
+  document.getElementById("adminSection").classList.add("hidden");
+}
+function isAdmin(){
+  return !!currentUser && currentUser.id === ADMIN_UID;
+}
+function updateAdminView(){
+  document.getElementById("loginNav").classList.toggle("hidden",isAdmin());
+  document.getElementById("logoutNav").classList.toggle("hidden",!isAdmin());
+  document.getElementById("adminSection").classList.toggle("hidden",!isAdmin());
+}
+async function loadPhotos(){
+  message("Memuat foto...");
+  const {data,error} = await db.from("gallery_photos")
+    .select("*").order("created_at",{ascending:false});
+  if(error){message("Gagal memuat foto: "+error.message);return;}
+  photos = data || [];
+  renderPhotos();
+  message(photos.length ? "Berhasil memuat "+photos.length+" foto." : "Belum ada foto. Admin dapat menambahkan foto.");
+}
+function renderPhotos(){
+  const term = document.getElementById("search").value.toLowerCase();
+  const list = photos.filter(p =>
+    (p.title || "").toLowerCase().includes(term) ||
+    (p.description || "").toLowerCase().includes(term)
+  );
+  const gallery = document.getElementById("gallery");
+  gallery.innerHTML = "";
+  list.forEach(p=>{
+    const url = db.storage.from(BUCKET).getPublicUrl(p.image_path).data.publicUrl;
+    const card = document.createElement("article");
+    card.className = "photo";
+    const img = document.createElement("img");
+    img.src = url; img.alt = p.title; img.loading = "lazy";
+    img.onclick = ()=>openViewer(url);
+    const info = document.createElement("div");
+    info.className = "info";
+    const title = document.createElement("h3");
+    title.textContent = p.title;
+    const desc = document.createElement("p");
+    desc.textContent = p.description || "";
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const download = document.createElement("a");
+    download.href = url; download.target = "_blank"; download.rel = "noopener";
+    const downloadBtn = document.createElement("button");
+    downloadBtn.textContent = "Lihat / Unduh";
+    download.appendChild(downloadBtn);
+    actions.appendChild(download);
+    if(isAdmin()){
+      const del = document.createElement("button");
+      del.className = "danger"; del.textContent = "Hapus";
+      del.onclick = ()=>deletePhoto(p);
+      actions.appendChild(del);
+    }
+    info.append(title,desc,actions);
+    card.append(img,info);
+    gallery.appendChild(card);
+  });
+}
+async function login(){
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+  if(error){message("Login gagal: "+error.message);return;}
+  currentUser = data.user;
+  if(!isAdmin()){
+    await db.auth.signOut(); currentUser=null;
+    updateAdminView(); message("Akun ini bukan Admin GALERI KITA."); return;
+  }
+  updateAdminView(); showGallery(); renderPhotos();
+  message("Login Admin berhasil.");
+}
+async function logout(){
+  await db.auth.signOut(); currentUser=null;
+  updateAdminView(); showGallery(); renderPhotos();
+  message("Kamu sudah keluar dari akun Admin.");
+}
+async function uploadPhoto(){
+  if(!isAdmin()){message("Hanya Admin yang boleh upload.");return;}
+  const file = document.getElementById("photoFile").files[0];
+  const title = document.getElementById("photoTitle").value.trim();
+  const description = document.getElementById("photoDescription").value.trim();
+  if(!file || !title){message("Isi judul dan pilih foto terlebih dahulu.");return;}
+  if(!file.type.startsWith("image/")){message("Pilih file gambar.");return;}
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const path = Date.now()+"-"+crypto.randomUUID()+"-"+safeName;
+  message("Sedang mengunggah foto...");
+  const {error:uploadError} = await db.storage.from(BUCKET).upload(path,file,{contentType:file.type});
+  if(uploadError){message("Upload gagal: "+uploadError.message);return;}
+  const {error:insertError} = await db.from("gallery_photos").insert({
+    title,description,image_path:path
+  });
+  if(insertError){
+    await db.storage.from(BUCKET).remove([path]);
+    message("Foto tersimpan gagal dicatat: "+insertError.message);return;
+  }
+  document.getElementById("photoTitle").value="";
+  document.getElementById("photoDescription").value="";
+  document.getElementById("photoFile").value="";
+  await loadPhotos();
+  message("Foto berhasil diunggah!");
+}
+async function deletePhoto(p){
+  if(!isAdmin())return;
+  if(!confirm("Yakin ingin menghapus foto ini?"))return;
+  message("Menghapus foto...");
+  const {error:storageError} = await db.storage.from(BUCKET).remove([p.image_path]);
+  if(storageError){message("Gagal menghapus file: "+storageError.message);return;}
+  const {error:dbError} = await db.from("gallery_photos").delete().eq("id",p.id);
+  if(dbError){message("File foto terhapus, tetapi data galeri gagal dihapus: "+dbError.message);return;}
+  await loadPhotos();
+  message("Foto berhasil dihapus.");
+}
+function openViewer(url){
+  document.getElementById("viewerImage").src=url;
+  document.getElementById("viewer").classList.remove("hidden");
+}
+function closeViewer(){
+  document.getElementById("viewer").classList.add("hidden");
+}
+async function init(){
+  document.getElementById("year").textContent=new Date().getFullYear();
+  if(SUPABASE_URL.includes("https://qldfxxdzqxwigpbqiyya.supabase.co/rest/v1/") || SUPABASE_KEY.includes("sb_publishable_qjLOUiXnH1ULFsJZPNY0rw_bFOTfFZo")){
+    message("Isi API URL dan Publishable Key terlebih dahulu di file index.html.");
+    return;
+  }
+  const {data} = await db.auth.getSession();
+  currentUser=data.session?.user || null;
+  if(currentUser && !isAdmin()){
+    await db.auth.signOut();currentUser=null;
+  }
+  updateAdminView();
+  await loadPhotos();
+}
+db.auth.onAuthStateChange((_event,session)=>{
+  currentUser=session?.user || null;
+  if(currentUser && !isAdmin()){
+    db.auth.signOut();
+    currentUser=null;
+  }
+  updateAdminView();
+  renderPhotos();
+});
+init();
+</script>
+</body>
+</html>
