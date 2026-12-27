@@ -237,9 +237,15 @@ function closeViewer(){
 }
 async function init(){
   document.getElementById("year").textContent=new Date().getFullYear();
-  if(SUPABASE_URL.includes("https://qldfxxdzqxwigpbqiyya.supabase.co") || SUPABASE_KEY.includes("sb_publishable_qjLOUiXnH1ULFsJZPNY0rw_bFOTfFZo")){
-    message("Isi API URL dan Publishable Key terlebih dahulu di file index.html.");
-    return;
+  if(
+  !SUPABASE_URL ||
+  SUPABASE_URL.includes("https://qldfxxdzqxwigpbqiyya.supabase.co") ||
+  !SUPABASE_KEY ||
+  SUPABASE_KEY.includes("sb_publishable_qjLOUiXnH1ULFsJZPNY0rw_bFOTfFZo")
+){
+  message("Isi API URL dan Publishable Key terlebih dahulu di file index.html.");
+  return;
+}
   }
   const {data} = await db.auth.getSession();
   currentUser=data.session?.user || null;
