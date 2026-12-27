@@ -95,8 +95,8 @@ label{display:block;margin:12px 0 6px;font-weight:bold}
 <footer>© <span id="year"></span> GALERI KITA</footer>
 
 <script>
-const SUPABASE_URL = "TEMPEL_API_URL_DI_SINI";
-const SUPABASE_KEY = "TEMPEL_PUBLISHABLE_KEY_DI_SINI";
+const SUPABASE_URL = "https://qldfxxdzqxwigpbqiyya.supabase.co";
+const SUPABASE_KEY = "sb_publishable_qjLOUiXnH1ULFsJZPNY0rw_bFOTfFZo";
 const ADMIN_UID = "3c7c638f-deaa-4711-b767-1de5f509a7b3";
 const BUCKET = "galeri-foto";
 
@@ -243,8 +243,8 @@ async function init(){
   !SUPABASE_KEY ||
   SUPABASE_KEY.includes("sb_publishable_qjLOUiXnH1ULFsJZPNY0rw_bFOTfFZo")
 ){
-  message("Connect GALERI KITA to Supabase");
-  return;
+  message("URL dan Key Supabase belum diisi.");
+    return;
 }
   }
   const {data} = await db.auth.getSession();
