@@ -38,6 +38,61 @@ input,textarea{width:100%;padding:12px;border:1px solid #d4d9e4;border-radius:9p
 footer{text-align:center;color:#7b8497;padding:30px 12px;font-size:13px}
 label{display:block;margin:12px 0 6px;font-weight:bold}
 @media(max-width:480px){header h1{font-size:23px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.photo img{height:145px}.info{padding:9px}.info h3{font-size:14px}}
+/* === TAMPILAN BARU === */
+body{
+  background:#0f172a !important;
+  color:#e2e8f0 !important;
+  font-family:system-ui,-apple-system,sans-serif !important;
+}
+header{
+  background:linear-gradient(135deg,#1e3a8a,#7c3aed,#db2777) !important;
+  padding:36px 20px 28px !important;
+  border-radius:0 0 28px 28px;
+  box-shadow:0 10px 30px rgba(124,58,237,.35);
+}
+header h1{
+  letter-spacing:3px !important;
+  font-size:30px !important;
+  margin:0 !important;
+}
+header p{opacity:.85 !important}
+button{
+  border-radius:999px !important;
+  padding:11px 22px !important;
+  font-weight:700 !important;
+  border:none !important;
+  transition:.2s;
+}
+button:active{transform:scale(.95)}
+input,textarea{
+  background:#1e293b !important;
+  color:#fff !important;
+  border:1px solid #334155 !important;
+  border-radius:16px !important;
+  padding:14px 16px !important;
+}
+input::placeholder{color:#94a3b8}
+#gallery,.gallery{
+  display:grid !important;
+  grid-template-columns:1fr 1fr !important;
+  gap:14px !important;
+  padding:6px 2px 30px !important;
+}
+.card,.photo-card,.gallery-item{
+  background:#1e293b !important;
+  color:#e2e8f0 !important;
+  border-radius:20px !important;
+  overflow:hidden !important;
+  box-shadow:0 8px 24px rgba(0,0,0,.35) !important;
+  border:1px solid #334155;
+}
+.card img,.photo-card img,.gallery-item img{
+  width:100% !important;
+  height:170px !important;
+  object-fit:cover !important;
+  display:block;
+}
+footer{color:#64748b !important;padding:24px !important}
 </style>
 </head>
 <body>
